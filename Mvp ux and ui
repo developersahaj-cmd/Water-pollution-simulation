@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaGuard Pro | Water Pollution Simulation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --secondary: #7b61ff;
+            --success: #00ff88;
+            --warning: #ffaa00;
+            --danger: #ff4757;
+            --dark: #0a0e17;
+            --darker: #050811;
+            --card: rgba(19, 26, 46, 0.95);
+            --border: rgba(255, 255, 255, 0.15);
+            --text: #ffffff;
+            --text-secondary: #94a3b8;
+            --gradient: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            --glow: 0 0 30px rgba(0, 212, 255, 0.3);
+            --clean: #1e90ff;
+            --moderate: #32cd32;
+            --polluted: #ff8c00;
+            --toxic: #ff4757;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Compact Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 14, 23, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+            padding: 10px 0;
+            transition: transform 0.3s ease;
+        }
+
+        .header.hidden {
+            transform: translateY(-100%);
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 18px;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Ultra Compact Navigation */
+        .nav-main {
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 4px;
+            border: 1px solid var(--border);
+            flex: 1;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 8px 12px;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            min-width: 0;
+        }
+
+        .nav-tab:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-tab.active {
+            background: var(--gradient);
+            color: white;
+            box-shadow: var(--glow);
+        }
+
+        .nav-tab i {
+            font-size: 14px;
+        }
+
+        .nav-tab span {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .nav-tab span {
+                display: inline;
+            }
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: var(--gradient);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--glow);
+        }
+
+        /* Show Menu Button */
+        .show-menu-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            width: 40px;
+            height: 40px;
+            background: var(--gradient);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: var(--glow);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .show-menu-btn.visible {
+            display: flex;
+            animation: bounce 0.5s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            position: fixed;
+            top: 70px;
+            left: 0;
+            right: 0;
+            background: rgba(19, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 0;
+            z-index: 999;
+            transition: transform 0.3s ease;
+        }
+
+        .stats-bar.hidden {
+            transform: translateY(-100%);
+        }
+
+        .stats-content {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-top: 140px;
+            padding-bottom: 40px;
+            transition: margin-top 0.3s ease;
+        }
+
+        .main-content.full-screen {
+            margin-top: 40px;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Simulation Grid */
+        .simulation-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .simulation-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Control Panel */
+        .control-panel {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title i {
+            font-size: 14px;
+        }
+
+        /* Slider */
+        .slider-group {
+            margin: 20px 0;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .slider-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .slider-value {
+            font-size: 20px;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .slider-container {
+            position: relative;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .slider-fill {
+            position: absolute;
+            height: 100%;
+            background: var(--gradient);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .slider-thumb {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+
+        .slider-thumb:active {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+
+        .slider-status {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Toggle */
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-group:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 14px;
+        }
+
+        .toggle-text {
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .toggle-info {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .toggle-switch {
+            width: 48px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: var(--success);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(24px);
+        }
+
+        /* Visualization */
+        .visualization-container {
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            min-height: 500px;
+        }
+
+        .water-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .ecosystem-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* Fish */
+        .fish {
+            position: absolute;
+            width: 50px;
+            height: 25px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+            animation: swim 20s infinite linear;
+            opacity: 0.9;
+        }
+
+        @keyframes swim {
+            0% { transform: translateX(-100px) translateY(0) rotate(0deg); }
+            100% { transform: translateX(calc(100vw + 100px)) translateY(0) rotate(0deg); }
+        }
+
+        /* Particle */
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: float 15s infinite linear;
+        }
+
+        .pollution-particle {
+            background: radial-gradient(circle at 30% 30%, var(--danger), transparent);
+            animation-duration: 20s;
+        }
+
+        .oxygen-bubble {
+            background: radial-gradient(circle at 30% 30%, var(--primary), transparent);
+            animation: bubble 8s infinite ease-in-out;
+        }
+
+        @keyframes bubble {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.7; }
+            50% { transform: translateY(-40px) scale(1.1); opacity: 0.9; }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(-100px) rotate(360deg); }
+        }
+
+        /* Impact Score */
+        .impact-display {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .score-container {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto;
+        }
+
+        .score-ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--success) 0% 70%,
+                var(--warning) 70% 85%,
+                var(--danger) 85% 100%
+            );
+            animation: rotate 20s linear infinite;
+        }
+
+        .score-inner {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 130px;
+            height: 130px;
+            background: var(--card);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .score-value {
+            font-size: 32px;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .score-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .action-btn {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary);
+        }
+
+        .action-btn i {
+            color: var(--primary);
+            font-size: 16px;
+        }
+
+        .action-text {
+            flex: 1;
+            text-align: left;
+        }
+
+        .action-title {
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .action-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Time Controls */
+        .time-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 5px;
+            z-index: 10;
+        }
+
+        .time-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .time-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .time-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* Analytics Grid */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        /* Tutorial */
+        .tutorial-steps {
+            display: grid;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .step-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid var(--primary);
+        }
+
+        /* About */
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .about-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .team-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .india-pride {
+            background: linear-gradient(135deg, rgba(255, 153, 51, 0.1), rgba(19, 136, 8, 0.1));
+            border: 1px solid rgba(255, 153, 51, 0.3);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        /* Footer */
+        .footer {
+            background: rgba(5, 8, 17, 0.95);
+            border-top: 1px solid var(--border);
+            padding: 30px 0;
+            margin-top: 40px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .copyright {
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-align: center;
+            width: 100%;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--card);
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            z-index: 10000;
+            animation: slideIn 0.3s ease;
+            max-width: 300px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header" id="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-water"></i>
+                    </div>
+                    <div class="logo-text">AquaGuard Pro</div>
+                </div>
+
+                <nav class="nav-main">
+                    <button class="nav-tab active" data-tab="simulation">
+                        <i class="fas fa-play"></i>
+                        <span>Simulation</span>
+                    </button>
+                    <button class="nav-tab" data-tab="analytics">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Analytics</span>
+                    </button>
+                    <button class="nav-tab" data-tab="tutorial">
+                        <i class="fas fa-book"></i>
+                        <span>Tutorial</span>
+                    </button>
+                    <button class="nav-tab" data-tab="about">
+                        <i class="fas fa-info"></i>
+                        <span>About</span>
+                    </button>
+                </nav>
+
+                <div class="nav-actions">
+                    <button class="btn" id="resetBtn">
+                        <i class="fas fa-redo"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="stats-bar" id="statsBar">
+        <div class="container">
+            <div class="stats-content">
+                <div class="stat-item">
+                    <div class="stat-value" id="currentDay">Day 1</div>
+                    <div class="stat-label">Simulation</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentQuality">92%</div>
+                    <div class="stat-label">Water Quality</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentFish">28</div>
+                    <div class="stat-label">Fish Count</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentPollution">18%</div>
+                    <div class="stat-label">Pollution</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="show-menu-btn" id="showMenuBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <main class="main-content" id="mainContent">
+        <div class="container">
+            <div class="tab-content active" id="simulation">
+                <div class="simulation-grid">
+                    <div class="control-panel">
+                        <div class="panel-title">
+                            <i class="fas fa-sliders-h"></i>
+                            Pollution Control
+                        </div>
+
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <div class="slider-label">
+                                    <i class="fas fa-industry"></i>
+                                    <div>
+                                        <div>Industrial Waste</div>
+                                        <div class="slider-status" id="factoryStatus">Moderate</div>
+                                    </div>
+                                </div>
+                                <div class="slider-value" id="factoryValue">45%</div>
+                            </div>
+                            <div class="slider-container" id="factorySlider">
+                                <div class="slider-fill" style="width: 45%"></div>
+                                <div class="slider-thumb" style="left: 45%"></div>
+                            </div>
+                        </div>
+
+                        <div class="toggle-group" id="toggleTreatment">
+                            <div class="toggle-label">
+                                <div class="toggle-icon">
+                                    <i class="fas fa-filter"></i>
+                                </div>
+                                <div>
+                                    <div class="toggle-text">Waste Treatment</div>
+                                    <div class="toggle-info">Reduces pollution by 70%</div>
+                                </div>
+                            </div>
+                            <div class="toggle-switch"></div>
+                        </div>
+
+                        <div class="toggle-group" id="toggleRecycling">
+                            <div class="toggle-label">
+                                <div class="toggle-icon">
+                                    <i class="fas fa-recycle"></i>
+                                </div>
+                                <div>
+                                    <div class="toggle-text">Water Recycling</div>
+                                    <div class="toggle-info">Saves 50% freshwater</div>
+                                </div>
+                            </div>
+                            <div class="toggle-switch"></div>
+                        </div>
+
+                        <div class="slider-group" style="margin-top: 30px">
+                            <div class="slider-header">
+                                <div class="slider-label">
+                                    <i class="fas fa-tractor"></i>
+                                    <div>
+                                        <div>Agricultural Runoff</div>
+                                        <div class="slider-status" id="farmStatus">Low</div>
+                                    </div>
+                                </div>
+                                <div class="slider-value" id="farmValue">35%</div>
+                            </div>
+                            <div class="slider-container" id="farmSlider">
+                                <div class="slider-fill" style="width: 35%"></div>
+                                <div class="slider-thumb" style="left: 35%"></div>
+                            </div>
+                        </div>
+
+                        <div class="toggle-group" id="toggleBuffer">
+                            <div class="toggle-label">
+                                <div class="toggle-icon">
+                                    <i class="fas fa-tree"></i>
+                                </div>
+                                <div>
+                                    <div class="toggle-text">Buffer Zones</div>
+                                    <div class="toggle-info">Absorbs 60% runoff</div>
+                                </div>
+                            </div>
+                            <div class="toggle-switch"></div>
+                        </div>
+
+                        <div class="toggle-group" id="toggleOrganic">
+                            <div class="toggle-label">
+                                <div class="toggle-icon">
+                                    <i class="fas fa-leaf"></i>
+                                </div>
+                                <div>
+                                    <div class="toggle-text">Organic Farming</div>
+                                    <div class="toggle-info">Zero chemical pollution</div>
+                                </div>
+                            </div>
+                            <div class="toggle-switch"></div>
+                        </div>
+                    </div>
+
+                    <div class="visualization-container">
+                        <canvas class="water-canvas" id="waterCanvas"></canvas>
+                        <div class="ecosystem-overlay" id="ecosystemOverlay"></div>
+                        
+                        <div class="time-controls">
+                            <button class="time-btn active" data-speed="0">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                            <button class="time-btn" data-speed="1">
+                                <i class="fas fa-play"></i>
+                            </button>
+                            <button class="time-btn" data-speed="2">
+                                <i class="fas fa-forward"></i>
+                            </button>
+                            <button class="time-btn" data-speed="5">
+                                <i class="fas fa-fast-forward"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <div class="panel-title">
+                            <i class="fas fa-chart-pie"></i>
+                            Analytics & Actions
+                        </div>
+
+                        <div class="impact-display">
+                            <div class="score-container">
+                                <div class="score-ring"></div>
+                                <div class="score-inner">
+                                    <div class="score-value" id="impactScore">88</div>
+                                    <div class="score-label">Impact Score</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="quick-actions">
+                            <button class="action-btn" id="cleanupAction">
+                                <i class="fas fa-hand-holding-water"></i>
+                                <div class="action-text">
+                                    <div class="action-title">Emergency Cleanup</div>
+                                    <div class="action-desc">Reduces pollution by 50%</div>
+                                </div>
+                            </button>
+
+                            <button class="action-btn" id="restoreAction">
+                                <i class="fas fa-seedling"></i>
+                                <div class="action-text">
+                                    <div class="action-title">Restore Ecosystem</div>
+                                    <div class="action-desc">Boosts biodiversity</div>
+                                </div>
+                            </button>
+
+                            <button class="action-btn" id="policyAction">
+                                <i class="fas fa-gavel"></i>
+                                <div class="action-text">
+                                    <div class="action-title">Policy Controls</div>
+                                    <div class="action-desc">Sustainable solutions</div>
+                                </div>
+                            </button>
+                        </div>
+
+                        <div style="margin-top: 25px">
+                            <div class="panel-title">
+                                <i class="fas fa-cogs"></i>
+                                Policy Options
+                            </div>
+
+                            <div class="toggle-group" id="toggleRegulations">
+                                <div class="toggle-label">
+                                    <div class="toggle-icon">
+                                        <i class="fas fa-file-contract"></i>
+                                    </div>
+                                    <div>
+                                        <div class="toggle-text">Strict Regulations</div>
+                                        <div class="toggle-info">Enforces pollution limits</div>
+                                    </div>
+                                </div>
+                                <div class="toggle-switch"></div>
+                            </div>
+
+                            <div class="toggle-group" id="toggleMonitoring">
+                                <div class="toggle-label">
+                                    <div class="toggle-icon">
+                                        <i class="fas fa-eye"></i>
+                                    </div>
+                                    <div>
+                                        <div class="toggle-text">Real-time Monitoring</div>
+                                        <div class="toggle-info">24/7 pollution tracking</div>
+                                    </div>
+                                </div>
+                                <div class="toggle-switch"></div>
+                            </div>
+
+                            <div class="toggle-group" id="toggleTax">
+                                <div class="toggle-label">
+                                    <div class="toggle-icon">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </div>
+                                    <div>
+                                        <div class="toggle-text">Pollution Tax</div>
+                                        <div class="toggle-info">Incentivizes cleanup</div>
+                                    </div>
+                                </div>
+                                <div class="toggle-switch"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="analytics">
+                <h2 style="margin-bottom: 20px; font-size: 24px; font-weight: 700">
+                    Analytics Dashboard
+                </h2>
+                
+                <div class="analytics-grid">
+                    <div class="metric-card">
+                        <h3 style="color: var(--primary); margin-bottom: 15px">Pollution Trend</h3>
+                        <div style="height: 150px; background: rgba(255,255,255,0.05); border-radius: 8px; display: flex; align-items: flex-end; padding: 10px;">
+                            <div style="flex: 1; display: flex; align-items: flex-end; gap: 4px;">
+                                <div style="width: 100%; height: 80%; background: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                                <div style="width: 100%; height: 60%; background: var(--primary); border-radius: 4px 4px 0 0;"></div>
+                                <div style="width: 100%; height: 40%; background: var(--warning); border-radius: 4px 4px 0 0;"></div>
+                                <div style="width: 100%; height: 30%; background: var(--warning); border-radius: 4px 4px 0 0;"></div>
+                                <div style="width: 100%; height: 50%; background: var(--danger); border-radius: 4px 4px 0 0;"></div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 10px; color: var(--text-secondary); font-size: 12px">30-day prediction based on current settings</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3 style="color: var(--primary); margin-bottom: 15px">Ecosystem Health</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 15px">
+                            <div>
+                                <div style="font-size: 28px; font-weight: 700; color: var(--primary)" id="oxygenLevel">8.5</div>
+                                <div style="color: var(--text-secondary); font-size: 12px">Oxygen (mg/L)</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 28px; font-weight: 700; color: var(--primary)" id="algaeCoverage">22%</div>
+                                <div style="color: var(--text-secondary); font-size: 12px">Algae Coverage</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3 style="color: var(--primary); margin-bottom: 15px">Biodiversity Index</h3>
+                        <div style="height: 150px; display: flex; align-items: flex-end; justify-content: space-around; padding: 10px">
+                            <div style="width: 25px; height: 100%; background: linear-gradient(to top, var(--success), var(--warning)); border-radius: 4px 4px 0 0;"></div>
+                            <div style="width: 25px; height: 85%; background: linear-gradient(to top, var(--success), var(--warning)); border-radius: 4px 4px 0 0;"></div>
+                            <div style="width: 25px; height: 70%; background: linear-gradient(to top, var(--warning), var(--danger)); border-radius: 4px 4px 0 0;"></div>
+                            <div style="width: 25px; height: 55%; background: linear-gradient(to top, var(--warning), var(--danger)); border-radius: 4px 4px 0 0;"></div>
+                            <div style="width: 25px; height: 40%; background: linear-gradient(to top, var(--danger), #ff2e2e); border-radius: 4px 4px 0 0;"></div>
+                        </div>
+                        <div style="margin-top: 10px; color: var(--text-secondary); font-size: 12px">Species diversity across pollution levels</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3 style="color: var(--primary); margin-bottom: 15px">Impact Analysis</h3>
+                        <div style="display: grid; gap: 10px; margin-top: 15px">
+                            <div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 4px">
+                                    <span style="font-size: 14px">Industrial Impact</span>
+                                    <span style="font-weight: 600; color: var(--warning)" id="industrialImpact">45%</span>
+                                </div>
+                                <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden">
+                                    <div style="width: 45%; height: 100%; background: var(--warning); border-radius: 3px"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 4px">
+                                    <span style="font-size: 14px">Agricultural Impact</span>
+                                    <span style="font-weight: 600; color: var(--success)" id="agriculturalImpact">35%</span>
+                                </div>
+                                <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden">
+                                    <div style="width: 35%; height: 100%; background: var(--success); border-radius: 3px"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tutorial">
+                <h2 style="margin-bottom: 20px; font-size: 24px; font-weight: 700">
+                    How to Use AquaGuard Pro
+                </h2>
+                
+                <div class="tutorial-steps">
+                    <div class="step-card">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px">
+                            <div style="width: 30px; height: 30px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">1</div>
+                            <h3 style="font-size: 18px; font-weight: 600">Adjust Pollution Controls</h3>
+                        </div>
+                        <p style="color: var(--text-secondary); line-height: 1.6">Use the sliders in the left panel to control industrial waste and agricultural runoff. Watch how the water visualization changes in real-time based on your adjustments.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px">
+                            <div style="width: 30px; height: 30px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">2</div>
+                            <h3 style="font-size: 18px; font-weight: 600">Enable Mitigation Measures</h3>
+                        </div>
+                        <p style="color: var(--text-secondary); line-height: 1.6">Toggle switches to activate pollution control measures like waste treatment, buffer zones, and organic farming. Each reduces pollution impact significantly.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px">
+                            <div style="width: 30px; height: 30px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">3</div>
+                            <h3 style="font-size: 18px; font-weight: 600">Monitor Ecosystem Health</h3>
+                        </div>
+                        <p style="color: var(--text-secondary); line-height: 1.6">Watch the central visualization for real-time feedback. The Impact Score in the right panel shows overall ecosystem health. Use time controls to speed up or pause the simulation.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px">
+                            <div style="width: 30px; height: 30px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">4</div>
+                            <h3 style="font-size: 18px; font-weight: 600">Take Action & Analyze</h3>
+                        </div>
+                        <p style="color: var(--text-secondary); line-height: 1.6">Use Quick Actions for immediate responses. Switch to Analytics tab for detailed metrics. Try different policy combinations to find sustainable solutions.</p>
+                    </div>
+
+                    <div class="step-card">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px">
+                            <div style="width: 30px; height: 30px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">5</div>
+                            <h3 style="font-size: 18px; font-weight: 600">Smart Navigation</h3>
+                        </div>
+                        <p style="color: var(--text-secondary); line-height: 1.6">The menu auto-hides when scrolling or playing. Click the menu button (top-right) to show navigation. Press Escape to show menu from anywhere.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="about">
+                <h2 style="margin-bottom: 20px; font-size: 24px; font-weight: 700">
+                    About AquaGuard Pro
+                </h2>
+                
+                <div class="about-content">
+                    <div class="team-card">
+                        <h3 style="color: var(--primary); margin-bottom: 15px">Project Overview</h3>
+                        <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px">
+                            AquaGuard Pro is an interactive simulation that demonstrates how human activities affect water ecosystems. 
+                            It visualizes the complex relationships between pollution sources, mitigation measures, and ecosystem health 
+                            through real-time feedback and predictive analytics.
+                        </p>
+                        <div style="background: rgba(0, 212, 255, 0.1); border-radius: 8px; padding: 15px; border: 1px solid rgba(0, 212, 255, 0.2)">
+                            <h4 style="color: var(--primary); margin-bottom: 8px">Educational Purpose</h4>
+                            <p style="color: var(--text-secondary); font-size: 14px">This tool helps understand environmental cause-effect relationships and promotes sustainable decision-making.</p>
+                        </div>
+                    </div>
+
+                    <div class="team-card">
+                        <h3 style="color: var(--primary); margin-bottom: 15px">Development Team</h3>
+                        
+                        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 8px">
+                            <div style="width: 50px; height: 50px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 700; font-size: 16px; margin-bottom: 4px">Sahaj Chawla</div>
+                                <div style="color: var(--primary); font-size: 14px">Lead Developer</div>
+                                <div style="color: var(--text-secondary); font-size: 12px; margin-top: 2px">Environmental Data Visualization</div>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 8px">
+                            <div style="width: 50px; height: 50px; background: var(--gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 700; font-size: 16px; margin-bottom: 4px">Ansh Gupta</div>
+                                <div style="color: var(--primary); font-size: 14px">UI/UX Designer</div>
+                                <div style="color: var(--text-secondary); font-size: 12px; margin-top: 2px">Interactive Simulation Design</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="india-pride">
+                    <h3 style="color: var(--primary); margin-bottom: 15px; font-size: 20px">
+                        🇮🇳 Made with Pride in India
+                    </h3>
+                    <p style="color: var(--text-secondary); line-height: 1.6">
+                        This project represents our commitment to using technology for environmental conservation and education. 
+                        Proudly created by Indian developers contributing to global environmental awareness and sustainable development.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div style="display: flex; align-items: center; gap: 12px">
+                    <div style="width: 30px; height: 30px; background: var(--gradient); border-radius: 6px; display: flex; align-items: center; justify-content: center">
+                        <i class="fas fa-water"></i>
+                    </div>
+                    <div style="font-weight: 700; font-size: 16px; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent">
+                        AquaGuard Pro
+                    </div>
+                </div>
+                
+                <div style="color: var(--text-secondary); font-size: 14px">
+                    Advanced Water Pollution Simulation
+                </div>
+                
+                <div class="copyright">
+                    &copy; 2026 AquaGuard Pro. All rights reserved. Made with ❤️ for environmental education.
+                    <div style="margin-top: 5px; font-size: 12px">This simulation uses predictive modeling based on environmental science research.</div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        class AquaGuardPro {
+            constructor() {
+                this.state = {
+                    day: 1,
+                    timeSpeed: 0,
+                    factory: { pollution: 45, treatment: false, recycling: false },
+                    farm: { pollution: 35, buffer: false, organic: false },
+                    policies: { regulations: false, monitoring: false, tax: false },
+                    water: { quality: 92, oxygen: 8.5 },
+                    ecosystem: { fish: 28, algae: 22 },
+                    history: []
+                };
+                
+                this.canvas = null;
+                this.ctx = null;
+                this.fish = [];
+                this.particles = [];
+                this.menuHidden = false;
+                this.lastScrollY = 0;
+                this.scrollThreshold = 100;
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupNavigation();
+                this.setupControls();
+                this.setupCanvas();
+                this.setupMenuAutoHide();
+                this.createEcosystem();
+                this.updateUI();
+                this.startSimulation();
+                this.showNotification('Welcome to AquaGuard Pro! Adjust sliders to control pollution.', 'info');
+            }
+            
+            setupNavigation() {
+                const tabs = document.querySelectorAll('.nav-tab');
+                const contents = document.querySelectorAll('.tab-content');
+                
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        tabs.forEach(t => t.classList.remove('active'));
+                        tab.classList.add('active');
+                        
+                        const tabId = tab.dataset.tab;
+                        contents.forEach(content => {
+                            content.classList.remove('active');
+                            if (content.id === tabId) {
+                                content.classList.add('active');
+                                this.showMenu();
+                            }
+                        });
+                    });
+                });
+                
+                document.getElementById('showMenuBtn').addEventListener('click', () => {
+                    this.showMenu();
+                });
+                
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.showMenu();
+                    }
+                });
+            }
+            
+            setupMenuAutoHide() {
+                let scrollTimeout;
+                
+                window.addEventListener('scroll', () => {
+                    const currentScrollY = window.scrollY;
+                    
+                    if (currentScrollY > this.lastScrollY && currentScrollY > 50) {
+                        this.hideMenu();
+                    } else if (currentScrollY < this.lastScrollY) {
+                        this.showMenu();
+                    }
+                    
+                    this.lastScrollY = currentScrollY;
+                    
+                    clearTimeout(scrollTimeout);
+                    scrollTimeout = setTimeout(() => {
+                        if (this.state.timeSpeed > 0 && currentScrollY > 100) {
+                            this.hideMenu();
+                        }
+                    }, 150);
+                });
+                
+                document.querySelectorAll('.time-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const speed = parseInt(e.target.closest('.time-btn').dataset.speed);
+                        if (speed > 0) {
+                            setTimeout(() => {
+                                if (window.scrollY > 50) {
+                                    this.hideMenu();
+                                }
+                            }, 1000);
+                        }
+                    });
+                });
+            }
+            
+            hideMenu() {
+                if (this.menuHidden) return;
+                
+                document.getElementById('header').classList.add('hidden');
+                document.getElementById('statsBar').classList.add('hidden');
+                document.getElementById('mainContent').classList.add('full-screen');
+                document.getElementById('showMenuBtn').classList.add('visible');
+                
+                this.menuHidden = true;
+            }
+            
+            showMenu() {
+                if (!this.menuHidden) return;
+                
+                document.getElementById('header').classList.remove('hidden');
+                document.getElementById('statsBar').classList.remove('hidden');
+                document.getElementById('mainContent').classList.remove('full-screen');
+                document.getElementById('showMenuBtn').classList.remove('visible');
+                
+                this.menuHidden = false;
+            }
+            
+            setupControls() {
+                this.setupSlider('factorySlider', 'factory.pollution', 45);
+                this.setupSlider('farmSlider', 'farm.pollution', 35);
+                
+                this.setupToggle('toggleTreatment', 'factory.treatment');
+                this.setupToggle('toggleRecycling', 'factory.recycling');
+                this.setupToggle('toggleBuffer', 'farm.buffer');
+                this.setupToggle('toggleOrganic', 'farm.organic');
+                this.setupToggle('toggleRegulations', 'policies.regulations');
+                this.setupToggle('toggleMonitoring', 'policies.monitoring');
+                this.setupToggle('toggleTax', 'policies.tax');
+                
+                document.querySelectorAll('.time-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        this.state.timeSpeed = parseInt(btn.dataset.speed);
+                    });
+                });
+                
+                document.getElementById('cleanupAction').addEventListener('click', () => this.cleanup());
+                document.getElementById('restoreAction').addEventListener('click', () => this.restore());
+                document.getElementById('policyAction').addEventListener('click', () => this.showPolicy());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+            }
+            
+            setupSlider(sliderId, property, initialValue) {
+                const slider = document.getElementById(sliderId);
+                const thumb = slider.querySelector('.slider-thumb');
+                const fill = slider.querySelector('.slider-fill');
+                const valueEl = document.getElementById(sliderId.replace('Slider', 'Value'));
+                const statusEl = document.getElementById(sliderId.replace('Slider', 'Status'));
+                
+                const update = (percent) => {
+                    percent = Math.max(0, Math.min(100, percent));
+                    thumb.style.left = `${percent}%`;
+                    fill.style.width = `${percent}%`;
+                    
+                    const [category, prop] = property.split('.');
+                    this.state[category][prop] = percent;
+                    
+                    valueEl.textContent = `${Math.round(percent)}%`;
+                    
+                    let status, color;
+                    if (percent < 30) {
+                        status = 'Low';
+                        color = '#00ff88';
+                    } else if (percent < 60) {
+                        status = 'Moderate';
+                        color = '#ffaa00';
+                    } else {
+                        status = 'High';
+                        color = '#ff4757';
+                    }
+                    
+                    statusEl.textContent = status;
+                    statusEl.style.color = color;
+                    
+                    this.updateUI();
+                };
+                
+                update(initialValue);
+                
+                let dragging = false;
+                
+                const startDrag = (e) => {
+                    dragging = true;
+                    document.addEventListener('mousemove', drag);
+                    document.addEventListener('mouseup', stopDrag);
+                    thumb.style.transform = 'translate(-50%, -50%) scale(1.2)';
+                };
+                
+                const drag = (e) => {
+                    if (!dragging) return;
+                    const rect = slider.getBoundingClientRect();
+                    const percent = ((e.clientX - rect.left) / rect.width) * 100;
+                    update(percent);
+                };
+                
+                const stopDrag = () => {
+                    dragging = false;
+                    document.removeEventListener('mousemove', drag);
+                    document.removeEventListener('mouseup', stopDrag);
+                    thumb.style.transform = 'translate(-50%, -50%)';
+                };
+                
+                thumb.addEventListener('mousedown', startDrag);
+                slider.addEventListener('mousedown', (e) => {
+                    const rect = slider.getBoundingClientRect();
+                    const percent = ((e.clientX - rect.left) / rect.width) * 100;
+                    update(percent);
+                    startDrag(e);
+                });
+            }
+            
+            setupToggle(toggleId, property) {
+                const toggle = document.getElementById(toggleId);
+                const toggleSwitch = toggle.querySelector('.toggle-switch');
+                
+                toggle.addEventListener('click', () => {
+                    toggleSwitch.classList.toggle('active');
+                    
+                    const [category, prop] = property.split('.');
+                    this.state[category][prop] = toggleSwitch.classList.contains('active');
+                    
+                    if (toggleSwitch.classList.contains('active')) {
+                        toggle.style.boxShadow = '0 0 20px rgba(0, 255, 136, 0.3)';
+                        setTimeout(() => toggle.style.boxShadow = '', 500);
+                    }
+                    
+                    this.updateUI();
+                });
+            }
+            
+            setupCanvas() {
+                this.canvas = document.getElementById('waterCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+            }
+            
+            resizeCanvas() {
+                const container = this.canvas.parentElement;
+                this.canvas.width = container.clientWidth;
+                this.canvas.height = container.clientHeight;
+                this.renderWater();
+            }
+            
+            createEcosystem() {
+                const overlay = document.getElementById('ecosystemOverlay');
+                
+                for (let i = 0; i < 5; i++) {
+                    const fish = document.createElement('div');
+                    fish.className = 'fish';
+                    fish.innerHTML = `
+                        <svg width="50" height="25">
+                            <path d="M5,12.5 Q15,5 25,12.5 Q35,20 45,12.5" 
+                                  fill="${this.getFishColor()}" 
+                                  stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+                            <circle cx="35" cy="11" r="2" fill="white"/>
+                        </svg>
+                    `;
+                    fish.style.top = `${30 + i * 15}%`;
+                    fish.style.animationDelay = `${i * 3}s`;
+                    overlay.appendChild(fish);
+                    this.fish.push(fish);
+                }
+                
+                this.generateParticles();
+            }
+            
+            getFishColor() {
+                const quality = this.state.water.quality;
+                if (quality > 70) return '#00d4ff';
+                if (quality > 40) return '#ffaa00';
+                return '#ff4757';
+            }
+            
+            generateParticles() {
+                const overlay = document.getElementById('ecosystemOverlay');
+                const pollution = this.calculatePollution();
+                
+                this.particles.forEach(p => p.remove());
+                this.particles = [];
+                
+                const pollutionCount = Math.floor(pollution / 2);
+                for (let i = 0; i < pollutionCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle pollution-particle';
+                    particle.style.width = `${Math.random() * 10 + 3}px`;
+                    particle.style.height = particle.style.width;
+                    particle.style.left = `${Math.random() * 100}%`;
+                    particle.style.top = `${40 + Math.random() * 40}%`;
+                    particle.style.opacity = Math.min(0.8, pollution / 100);
+                    overlay.appendChild(particle);
+                    this.particles.push(particle);
+                }
+                
+                const bubbleCount = Math.floor(this.state.water.quality / 3);
+                for (let i = 0; i < bubbleCount; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'particle oxygen-bubble';
+                    bubble.style.width = `${Math.random() * 8 + 2}px`;
+                    bubble.style.height = bubble.style.width;
+                    bubble.style.left = `${Math.random() * 100}%`;
+                    bubble.style.top = `${70 + Math.random() * 20}%`;
+                    overlay.appendChild(bubble);
+                    this.particles.push(bubble);
+                }
+            }
+            
+            calculatePollution() {
+                let pollution = 0;
+                
+                let factoryPollution = this.state.factory.pollution;
+                if (this.state.factory.treatment) factoryPollution *= 0.3;
+                if (this.state.factory.recycling) factoryPollution *= 0.5;
+                
+                let farmPollution = this.state.farm.pollution;
+                if (this.state.farm.buffer) farmPollution *= 0.4;
+                if (this.state.farm.organic) farmPollution *= 0.2;
+                
+                if (this.state.policies.regulations) {
+                    factoryPollution *= 0.7;
+                    farmPollution *= 0.7;
+                }
+                if (this.state.policies.monitoring) {
+                    factoryPollution *= 0.8;
+                    farmPollution *= 0.8;
+                }
+                if (this.state.policies.tax) {
+                    factoryPollution *= 0.9;
+                    farmPollution *= 0.9;
+                }
+                
+                pollution = (factoryPollution * 0.6 + farmPollution * 0.4);
+                return Math.min(100, pollution);
+            }
+            
+            calculateImpactScore(pollution) {
+                let score = 100;
+                
+                score -= pollution * 0.4;
+                score -= (100 - this.state.water.quality) * 0.3;
+                
+                if (this.state.factory.treatment) score += 15;
+                if (this.state.factory.recycling) score += 10;
+                if (this.state.farm.buffer) score += 12;
+                if (this.state.farm.organic) score += 20;
+                if (this.state.policies.regulations) score += 8;
+                if (this.state.policies.monitoring) score += 10;
+                if (this.state.policies.tax) score += 6;
+                
+                return Math.max(0, Math.min(100, score));
+            }
+            
+            renderWater() {
+                const pollution = this.calculatePollution();
+                const width = this.canvas.width;
+                const height = this.canvas.height;
+                const waterHeight = height * 0.7;
+                
+                this.ctx.clearRect(0, 0, width, height);
+                
+                let gradient;
+                if (pollution < 20) {
+                    gradient = this.ctx.createLinearGradient(0, height - waterHeight, 0, height);
+                    gradient.addColorStop(0, 'rgba(30, 144, 255, 0.8)');
+                    gradient.addColorStop(1, 'rgba(0, 100, 200, 0.6)');
+                } else if (pollution < 40) {
+                    gradient = this.ctx.createLinearGradient(0, height - waterHeight, 0, height);
+                    gradient.addColorStop(0, 'rgba(50, 205, 50, 0.7)');
+                    gradient.addColorStop(1, 'rgba(0, 150, 0, 0.5)');
+                } else if (pollution < 60) {
+                    gradient = this.ctx.createLinearGradient(0, height - waterHeight, 0, height);
+                    gradient.addColorStop(0, 'rgba(255, 140, 0, 0.7)');
+                    gradient.addColorStop(1, 'rgba(200, 100, 0, 0.5)');
+                } else {
+                    gradient = this.ctx.createLinearGradient(0, height - waterHeight, 0, height);
+                    gradient.addColorStop(0, 'rgba(255, 71, 87, 0.7)');
+                    gradient.addColorStop(1, 'rgba(200, 40, 60, 0.5)');
+                }
+                
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, height - waterHeight, width, waterHeight);
+                
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                this.ctx.fillRect(0, height - waterHeight, width, 2);
+            }
+            
+            updateUI() {
+                const pollution = this.calculatePollution();
+                const impactScore = this.calculateImpactScore(pollution);
+                
+                document.getElementById('currentDay').textContent = `Day ${this.state.day}`;
+                document.getElementById('currentQuality').textContent = `${Math.round(this.state.water.quality)}%`;
+                document.getElementById('currentFish').textContent = Math.round(this.state.ecosystem.fish);
+                document.getElementById('currentPollution').textContent = `${Math.round(pollution)}%`;
+                document.getElementById('impactScore').textContent = Math.round(impactScore);
+                document.getElementById('oxygenLevel').textContent = this.state.water.oxygen.toFixed(1);
+                document.getElementById('algaeCoverage').textContent = `${Math.round(this.state.ecosystem.algae)}%`;
+                document.getElementById('industrialImpact').textContent = `${Math.round(this.state.factory.pollution)}%`;
+                document.getElementById('agriculturalImpact').textContent = `${Math.round(this.state.farm.pollution)}%`;
+                
+                this.renderWater();
+                this.generateParticles();
+                
+                this.fish.forEach(fish => {
+                    const svg = fish.querySelector('svg');
+                    const path = svg.querySelector('path');
+                    path.setAttribute('fill', this.getFishColor());
+                });
+                
+                this.state.history.push({
+                    timestamp: Date.now(),
+                    quality: this.state.water.quality,
+                    pollution: pollution,
+                    fish: this.state.ecosystem.fish
+                });
+                
+                if (this.state.history.length > 50) {
+                    this.state.history.shift();
+                }
+            }
+            
+            cleanup() {
+                this.state.factory.pollution *= 0.5;
+                this.state.farm.pollution *= 0.5;
+                this.state.water.quality = Math.min(100, this.state.water.quality + 15);
+                
+                document.querySelector('#factorySlider .slider-thumb').style.left = `${this.state.factory.pollution}%`;
+                document.querySelector('#factorySlider .slider-fill').style.width = `${this.state.factory.pollution}%`;
+                document.getElementById('factoryValue').textContent = `${Math.round(this.state.factory.pollution)}%`;
+                
+                document.querySelector('#farmSlider .slider-thumb').style.left = `${this.state.farm.pollution}%`;
+                document.querySelector('#farmSlider .slider-fill').style.width = `${this.state.farm.pollution}%`;
+                document.getElementById('farmValue').textContent = `${Math.round(this.state.farm.pollution)}%`;
+                
+                this.updateUI();
+                this.showNotification('Emergency cleanup initiated! Pollution reduced by 50%', 'success');
+            }
+            
+            restore() {
+                this.state.ecosystem.fish = Math.min(50, this.state.ecosystem.fish + 8);
+                this.state.water.oxygen += 0.8;
+                this.state.water.quality = Math.min(100, this.state.water.quality + 10);
+                
+                this.updateUI();
+                this.showNotification('Ecosystem restoration in progress...', 'success');
+            }
+            
+            showPolicy() {
+                const policies = [
+                    "Implement waste treatment systems",
+                    "Establish protected buffer zones",
+                    "Introduce pollution taxation",
+                    "Launch monitoring network",
+                    "Promote organic farming"
+                ];
+                const randomPolicy = policies[Math.floor(Math.random() * policies.length)];
+                this.showNotification(`Policy Recommendation: ${randomPolicy}`, 'info');
+            }
+            
+            reset() {
+                this.state = {
+                    day: 1,
+                    timeSpeed: 0,
+                    factory: { pollution: 45, treatment: false, recycling: false },
+                    farm: { pollution: 35, buffer: false, organic: false },
+                    policies: { regulations: false, monitoring: false, tax: false },
+                    water: { quality: 92, oxygen: 8.5 },
+                    ecosystem: { fish: 28, algae: 22 },
+                    history: []
+                };
+                
+                document.querySelectorAll('.toggle-switch').forEach(switchEl => {
+                    switchEl.classList.remove('active');
+                });
+                
+                document.querySelectorAll('.time-btn').forEach((btn, i) => {
+                    btn.classList.toggle('active', i === 0);
+                });
+                
+                this.updateUI();
+                this.showNotification('Simulation reset to initial state', 'info');
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = 'notification';
+                
+                const icon = type === 'success' ? 'fa-check-circle' :
+                            type === 'warning' ? 'fa-exclamation-triangle' :
+                            type === 'danger' ? 'fa-exclamation-circle' : 'fa-info-circle';
+                
+                const color = type === 'success' ? '#00ff88' :
+                            type === 'warning' ? '#ffaa00' :
+                            type === 'danger' ? '#ff4757' : '#00d4ff';
+                
+                notification.innerHTML = `
+                    <div style="display: flex; align-items: flex-start; gap: 12px">
+                        <i class="fas ${icon}" style="color: ${color}; font-size: 18px"></i>
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 4px">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                            <div style="color: var(--text-secondary); font-size: 14px">${message}</div>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.animation = 'slideIn 0.3s ease reverse';
+                    setTimeout(() => notification.remove(), 300);
+                }, 4000);
+            }
+            
+            startSimulation() {
+                setInterval(() => {
+                    if (this.state.timeSpeed > 0) {
+                        this.advanceDay();
+                    }
+                }, 1000 / this.state.timeSpeed);
+            }
+            
+            advanceDay() {
+                this.state.day++;
+                
+                const pollution = this.calculatePollution();
+                
+                let qualityChange = 0;
+                qualityChange -= pollution / 25;
+                if (this.state.factory.treatment) qualityChange += 2;
+                if (this.state.factory.recycling) qualityChange += 1.5;
+                if (this.state.farm.buffer) qualityChange += 2;
+                if (this.state.farm.organic) qualityChange += 3;
+                if (this.state.policies.regulations) qualityChange += 1;
+                if (this.state.policies.monitoring) qualityChange += 1.5;
+                if (this.state.policies.tax) qualityChange += 1;
+                
+                this.state.water.quality = Math.max(0, Math.min(100, this.state.water.quality + qualityChange));
+                
+                let fishChange = 0;
+                if (this.state.water.quality > 70) fishChange += 0.5;
+                else if (this.state.water.quality > 40) fishChange += 0.2;
+                else fishChange -= 1;
+                
+                this.state.ecosystem.fish = Math.max(0, Math.min(50, this.state.ecosystem.fish + fishChange));
+                
+                let algaeChange = this.state.farm.pollution / 50;
+                if (this.state.farm.organic) algaeChange -= 3;
+                if (this.state.farm.buffer) algaeChange -= 2;
+                
+                this.state.ecosystem.algae = Math.max(0, Math.min(100, this.state.ecosystem.algae + algaeChange));
+                
+                this.state.water.oxygen = 5 + (this.state.water.quality / 100) * 5 - (this.state.ecosystem.algae / 100) * 2;
+                
+                this.updateUI();
+                
+                if (Math.random() < 0.1) {
+                    if (pollution > 70) {
+                        this.showNotification('Warning: Pollution levels critical!', 'danger');
+                    } else if (this.state.water.quality > 85) {
+                        this.showNotification('Ecosystem thriving! Excellent water quality.', 'success');
+                    }
+                }
+            }
+        }
+
+        const aquaGuard = new AquaGuardPro();
+    </script>
+</body>
+</html>
